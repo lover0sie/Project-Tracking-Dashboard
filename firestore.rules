@@ -5,6 +5,13 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function validChillerSerial(serial) {
+      return serial is string
+        && serial.size() >= 6
+        && serial.size() <= 9
+        && serial.matches('^[A-Z0-9_-]+$');
+    }
+
     function userPath() {
       return /databases/$(database)/documents/users/$(request.auth.uid);
     }
@@ -13,7 +20,7 @@ service cloud.firestore {
       return /databases/$(database)/documents/employees/$(get(userPath()).data.employeeId);
     }
 
-    function activeEmployee() {
+    function verifiedEmployee() {
       return signedIn()
         && exists(userPath())
         && get(userPath()).data.active == true
@@ -21,6 +28,21 @@ service cloud.firestore {
         && get(employeePath()).data.employeeId == get(userPath()).data.employeeId
         && get(employeePath()).data.active == true
         && get(employeePath()).data.role in ['level1', 'level2', 'level3'];
+    }
+
+    function currentSession() {
+      return get(/databases/$(database)/documents/dashboardSessions/$(request.auth.token.dashboardSession)).data;
+    }
+
+    function live(session) {
+      return session.uid == request.auth.uid
+        && session.employeeId == get(userPath()).data.employeeId
+        && session.logoutAt == null
+        && request.time < session.lastSeen + duration.value(session.idleMinutes, 'm');
+    }
+
+    function activeEmployee() {
+      return verifiedEmployee() && live(currentSession());
     }
 
     function level3() {
@@ -39,10 +61,49 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
-    match /processRuns/{projectId} {
-      allow read: if activeEmployee();
-      allow create, update: if level3();
+    match /dashboardSessions/{sid} {
+      function own() {
+        return verifiedEmployee() && request.auth.token.dashboardSession == sid;
+      }
+      allow get: if own() || level3();
+      allow list: if level3();
+      allow create: if own()
+        && request.resource.data.keys().hasOnly(['uid','employeeId','name','loginAt','lastSeen','logoutAt','idleMinutes'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.employeeId == get(userPath()).data.employeeId
+        && request.resource.data.name == get(employeePath()).data.get('name', '')
+        && request.resource.data.idleMinutes == request.auth.token.idleMinutes
+        && request.resource.data.loginAt == request.time
+        && request.resource.data.lastSeen == request.time
+        && request.resource.data.logoutAt == null;
+      allow update: if own() && live(resource.data)
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen'])
+             && request.resource.data.lastSeen == request.time)
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logoutAt'])
+             && request.resource.data.logoutAt == request.time));
+
+      match /events/{eventId} {
+        allow read: if level3();
+        allow create: if activeEmployee() && sid == request.auth.token.dashboardSession
+          && request.resource.data.keys().hasOnly(['at','page','action'])
+          && request.resource.data.at == request.time
+          && request.resource.data.page is string && request.resource.data.page.size() <= 100
+          && request.resource.data.action is string && request.resource.data.action.size() <= 300;
+      }
+    }
+
+    // Temporary public QR access. Serial format does not authenticate a scanner.
+    match /processRuns/{chillerSerial} {
+      allow get: if validChillerSerial(chillerSerial) || activeEmployee();
+      allow list: if activeEmployee();
+      allow create, update: if validChillerSerial(chillerSerial) || level3();
       allow delete: if false;
+
+      match /runs/{runId} {
+        allow get, list: if validChillerSerial(chillerSerial);
+        allow create, update: if validChillerSerial(chillerSerial);
+        allow delete: if false;
+      }
     }
 
     match /{path=**}/runs/{runId} {

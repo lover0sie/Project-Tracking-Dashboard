@@ -1,3 +1,4 @@
+import { logActivity } from "./session.js";
 import { db } from "./firebase.js";
 import { assertLevel3Access } from "./access-control.js";
 import {
@@ -183,6 +184,7 @@ function downloadJson(data, filename) {
   a.download = filename;
   document.body.appendChild(a);
   a.click();
+  logActivity("Exported JSON");
   a.remove();
   URL.revokeObjectURL(url);
 }
@@ -389,6 +391,7 @@ async function writeRowsToProject(rows, targetProjectId, projectName) {
     });
 
     await batch.commit();
+    logActivity("Imported " + chunk.length + " rows into " + targetProjectId);
   }
 }
 

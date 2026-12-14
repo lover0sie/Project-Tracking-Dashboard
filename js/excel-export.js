@@ -1,3 +1,4 @@
+import { logActivity } from "./session.js";
 /* Export the data from firebase to excel workbook */
 import { assertExportAccess } from "./access-control.js";
 
@@ -379,6 +380,7 @@ export function exportExcelReport(runs) {
 
   const filename = `ProcessReport_${new Date().toISOString().slice(0, 10)}.xlsx`;
   XLSX.writeFile(wb, filename);
+  logActivity("Exported Excel workbook");
 }
 
 export function exportStationViewExcel(segments, options = {}) {
@@ -463,6 +465,7 @@ export function exportStationViewExcel(segments, options = {}) {
   const filename = `StationView_${safeStation}_${dayKey}.xlsx`;
 
   XLSX.writeFile(wb, filename);
+  logActivity("Exported Excel workbook");
 }
 
 export function exportLineBalanceStandardRawData(segments, options = {}) {
@@ -635,6 +638,7 @@ export function exportLineBalanceStandardRawData(segments, options = {}) {
     wb,
     `LineBalance_Standard_Verification_${fromDate}_to_${toDate}.xlsx`
   );
+  logActivity("Exported Excel workbook");
 }
 
 export function exportCombinedLineBalanceRawData(rows, options = {}) {
@@ -700,4 +704,5 @@ export function exportCombinedLineBalanceRawData(rows, options = {}) {
     wb,
     `Combined_LineBalance_Raw_${safeModel}_${new Date().toISOString().slice(0, 10)}.xlsx`
   );
+  logActivity("Exported Excel workbook");
 }

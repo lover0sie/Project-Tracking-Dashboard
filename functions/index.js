@@ -1,8 +1,9 @@
-const { createHash } = require("node:crypto");
+const { createHash, randomUUID } = require("node:crypto");
 const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
-const { defineString } = require("firebase-functions/params");
+const { defineString, defineInt } = require("firebase-functions/params");
+const idleMinutes = defineInt("DASHBOARD_IDLE_MINUTES", { default: 120 });
 const { HttpsError, onCall } = require("firebase-functions/v2/https");
 
 initializeApp();
@@ -102,7 +103,13 @@ exports.employeePasswordLogin = onCall({
     }
     const account = await auth.getUser(uid);
     if (account.disabled) throw invalidCredentials();
-    return { token: await auth.createCustomToken(uid) };
+    const minutes = idleMinutes.value();
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+      throw new HttpsError("failed-precondition", "Dashboard idle timeout must be 1 to 1440 minutes.");
+    }
+    return { token: await auth.createCustomToken(uid, {
+      dashboardSession: randomUUID(), idleMinutes: minutes
+    }) };
   } catch (error) {
     if (error instanceof HttpsError) throw error;
     throw new HttpsError("unavailable", "Employee sign-in is unavailable. Please try again later or contact your administrator.");

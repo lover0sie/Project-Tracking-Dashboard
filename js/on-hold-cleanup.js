@@ -1,3 +1,4 @@
+import { logActivity } from "./session.js";
 import {
   collectionGroup,
   getDocs,
@@ -576,6 +577,7 @@ async function markRowComplete(index) {
     cleanupAction: "completed_from_on_hold_cleanup"
   });
 
+  logActivity("Completed " + row.ref.path);
   window.dispatchEvent(new CustomEvent("onHoldCleanup:completed"));
   await refreshOnHoldCleanup();
 }
@@ -728,6 +730,7 @@ async function correctProcessTime(index) {
     cleanupCorrectedAtEpochMs: Date.now(),
     cleanupAction: "corrected_completed_time_to_baseline_standard"
   });
+  logActivity("Corrected duration " + row.ref.path);
 
   await refreshProcessTimeCleanup();
 }
@@ -914,6 +917,7 @@ async function runProcessNameMigration() {
           migrationNewProcessName: newName,
           migrationUpdatedAtEpochMs: Date.now()
         });
+        logActivity("Renamed process " + candidate.ref.path);
         updated++;
       } catch (err) {
         failed++;

@@ -1,3 +1,4 @@
+import { sessionEnding } from "./session.js";
 import { initDashboardAccess } from "./access-control.js";
 
 try {
@@ -18,7 +19,7 @@ try {
         placeholder.replaceWith(script);
       });
     }
-    document.documentElement.setAttribute("data-access-ready", "true");
+    if (!sessionEnding()) document.documentElement.setAttribute("data-access-ready", "true");
   }
 } catch (error) {
   console.error("Dashboard access failed", error);

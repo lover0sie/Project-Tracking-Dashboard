@@ -1,3 +1,4 @@
+import { logActivity } from "./session.js";
 import {
   arrayUnion,
   collectionGroup,
@@ -124,6 +125,7 @@ async function holdRow(index) {
       cleanupPreviousStatus: run.status
     });
   });
+  logActivity("Placed on hold " + row.ref.path);
   window.dispatchEvent(new CustomEvent("runningCleanup:held"));
   await refreshRunningCleanup();
   setStatus("Process placed on hold. The original hold time and the actual cleanup time were recorded.");

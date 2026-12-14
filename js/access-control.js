@@ -1,3 +1,4 @@
+import { watchSession, endSession, sessionEnding } from "./session.js";
 import { auth, db } from "./firebase.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import { doc, getDocFromServer, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
@@ -5,6 +6,7 @@ import { doc, getDocFromServer, onSnapshot } from "https://www.gstatic.com/fireb
 export const DASHBOARD_ROOT = new URL("../", import.meta.url);
 const ROLE_LEVELS = { level1: 1, level2: 2, level3: 3 };
 const PAGE_ROLES = {
+  "application-log.html": "level3",
   "index.html": "level1",
   "station.html": "level1",
   "processes.html": "level1",
@@ -169,16 +171,7 @@ function renderUserBar(profile) {
   const logout = document.createElement("button");
   logout.type = "button";
   logout.textContent = "Sign Out";
-  logout.addEventListener("click", async () => {
-    logout.disabled = true;
-    try {
-      await signOut(auth);
-      redirectToLogin();
-    } catch {
-      logout.disabled = false;
-      logout.textContent = "Retry Sign Out";
-    }
-  });
+  logout.addEventListener("click", () => endSession(true));
   bar.append(details, logout);
   (document.querySelector(".sideNav") || document.body).appendChild(bar);
 }
@@ -195,6 +188,16 @@ export async function initDashboardAccess() {
     window.location.replace(new URL("index.html", DASHBOARD_ROOT).href);
     return null;
   }
+  if (!await watchSession(profile, page)) return null;
+  const links = document.querySelector(".sideNavGroup");
+  if (links && profile.role === "level3") {
+    const log = document.createElement("a");
+    log.className = "sideNavLink";
+    log.href = new URL("application-log.html", DASHBOARD_ROOT).href;
+    log.textContent = "Application Log";
+    if (page === "application-log.html") log.setAttribute("aria-current", "page");
+    links.append(log);
+  }
   applyRoleUi(profile);
   renderUserBar(profile);
   const revoke = () => {
@@ -203,7 +206,7 @@ export async function initDashboardAccess() {
     window.location.reload();
   };
   onAuthStateChanged(auth, user => {
-    if (user?.uid !== profile.uid) revoke();
+    if (!sessionEnding() && user?.uid !== profile.uid) revoke();
   });
   onSnapshot(doc(db, "employees", profile.employeeId), snap => {
     const data = snap.data();

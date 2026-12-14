@@ -29,7 +29,7 @@ Keep the employee document's email synchronized with the Authentication account 
 
 ## Deploy employee-number login
 
-Employee-number login requires a trusted backend because employee email addresses cannot be read publicly before sign-in. This repository includes the callable function `employeePasswordLogin` in `functions/index.js` and function-only configuration in `firebase.json`. The browser calls it in `asia-southeast1`.
+Employee-number login requires a trusted backend because employee email addresses cannot be read publicly before sign-in. This repository includes the callable function `employeePasswordLogin` in `functions/index.js` and deployment configuration in `firebase.json`. The browser calls it in `asia-southeast1`.
 
 Firebase Cloud Functions deployment requires the Blaze billing plan. No backend has been deployed by these file changes. Deploy the backend before publishing the new employee-number login page.
 
@@ -87,11 +87,23 @@ For overdue running processes, historical shift holds, and automatic daily Auto 
 
 The authoritative role is `employees/{employeeId}.role`, using exactly `level1`, `level2`, or `level3`. Both the employee and UID mapping must have boolean `active: true`. Browser code cannot write either collection. Change employee permissions through Firebase Console or a trusted administrator service. Open dashboards observe role/active changes and recheck access. Authentication state is restored using Firebase's browser persistence; profiles are fetched afresh, with no session-storage authorization fallback.
 
+## Application Log and idle timeout
+
+Level 3 users can open **Application Log** from the navigation bar. The date filter uses the login date in Malaysia. Each successful dashboard login creates one `dashboardSessions/{sid}` document. Its `events` subcollection records page visits, button and field identifiers, exports, import batches and cleanup actions. The browser reports these events without form values. Activity reporting is best effort and separate from the underlying data writes. A lost connection or closed tab can leave gaps. Records remain until an administrator removes them.
+
+Set `DASHBOARD_IDLE_MINUTES=120` in `functions/.env.qrcodetesting-4f86e` to override the default of two hours. Values from 1 through 1440 are supported. Redeploy the login function for changes to apply to new logins.
+
+Dashboard tabs share one session. User input refreshes the server timestamp at most once every 15 seconds per tab. Background data updates do not count. Manual sign-out sets `logoutAt`. When that field is empty, the log and rules calculate expiry from `lastSeen` plus `idleMinutes`, including when the browser has closed. A disconnected browser may miss the manual sign-out write. Open status indicates an unexpired session, not guaranteed presence.
+
+Coordinate the rollout in a maintenance window. Review shared scanner access below first. Deploy the login function using the command above, deploy the reviewed rules with `firebase deploy --only firestore:rules --project qrcodetesting-4f86e`, then publish the updated HTML, JavaScript and version file together. Existing sessions without the new claims require fresh sign-in. No historical events are backfilled.
+
+In staging, verify Level 1 and 2 cannot list sessions or events, and that Level 3 sees the correct user and actions. Test manual logout and a one-minute idle timeout with two tabs, then verify an expired session cannot refresh its timestamp, list projects or query the runs collection group.
+
 ## Deploy the rules carefully if Firebase is shared
 
-The included rules require authenticated, active employees for dashboard reads and restrict run writes to Level 3. They cover `processRuns/{projectId}` and collection-group queries for `runs`.
+The merged rules preserve the existing temporary public QR exception. For a chiller serial of 6–9 uppercase letters, digits, underscores or hyphens, any client can get, create or update the project and its runs, and list runs within that project. This remains true after dashboard logout. Deletion stays blocked. Public scanner writes have no verified employee attribution in the dashboard log.
 
-If a separate production/scanner app currently writes without authentication, these rules will block it. Review and integrate its authenticated identity and write permissions before publishing. Do not retain broad public read/write rules: Firestore combines matching allows, so a public allow defeats these restrictions. Rules have not been deployed by this code change.
+Listing projects and querying runs across projects require an active dashboard session. Writes outside the QR exception require Level 3. Before rollout, test a normal scanner workflow with a disposable staging project record and verify signed-out users cannot list projects or read application logs. Plan to replace the serial-only exception with authenticated scanner access.
 
 All levels read the same underlying run documents for their permitted charts. Hiding Line Balance/Chiller Cycle Time and disabling built-in export are dashboard permissions. A user who may read those run documents can still copy data or calculate reports outside this dashboard. Enforcing stronger separation requires server-generated reports/exports and separate data access. Firestore cannot distinguish an Excel export from an ordinary authorized document read.
 

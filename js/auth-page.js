@@ -1,3 +1,4 @@
+import { startSession } from "./session.js";
 import { app, auth } from "./firebase.js";
 import { sendPasswordResetEmail, signInWithCustomToken, signOut } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-functions.js";
@@ -17,6 +18,8 @@ const title = document.getElementById("loginTitle");
 const description = document.getElementById("loginDescription");
 const signInTitle = title.textContent;
 const signInDescription = description.textContent;
+
+if (new URLSearchParams(location.search).has("expired")) status.textContent = "Your session expired. Please sign in again.";
 
 function setBusy(busy, targetForm = form) {
   targetForm.querySelectorAll("button, input").forEach(control => { control.disabled = busy; });
@@ -69,6 +72,7 @@ form?.addEventListener("submit", async event => {
       throw new Error("Your employee account is inactive or has not been configured. Contact your administrator.");
     }
     if (profile.employeeId !== employeeId) throw new Error("Your account is not linked to this employee number. Contact your administrator.");
+    await startSession(profile);
     window.location.replace(target.href);
   } catch (error) {
     if (signedInUid && accessDetails && accessInfo) {

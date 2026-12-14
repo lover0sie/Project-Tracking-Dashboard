@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Application Log</title>
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/access-control.css">
+  <style>
+    main { flex: 1; overflow: auto; background: white; border-radius: var(--radius); padding: 22px; font-size: 14px }
+    header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+    h1, h2 { margin: 0 auto 0 0; font-size: 21px }
+    p { color: #53637a }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px }
+    th, td { padding: 12px; border-bottom: 1px solid var(--border); white-space: nowrap }
+    th { background: #eef3fa; color: #314362 }
+    dialog { width: min(850px,95vw); max-height: 80vh; border: none; border-radius: var(--radius); padding: 22px }
+    dialog::backdrop { background: #16233966 }
+    dialog td:last-child { white-space: normal; overflow-wrap: anywhere; min-width: 180px }
+  </style>
+</head>
+<body>
+  <div class="appShell">
+    <nav class="sideNav" aria-label="Main navigation">
+      <div class="sideNavBrand"></div>
+      <div class="sideNavGroup">
+        <a class="sideNavLink" href="index.html">Project Gantt</a>
+        <a class="sideNavLink" href="station.html">Station Gantt</a>
+        <a class="sideNavLink" href="line-balance.html">Line Balance</a>
+        <a class="sideNavLink" href="chiller-cycle-time.html">Chiller Cycle Time</a>
+        <a class="sideNavLink" href="processes.html">Process Description</a>
+        <a class="sideNavLink" href="on-hold-cleanup.html">Cleanup</a>
+        <a class="sideNavLink" href="extract.html">Data Extract</a>
+      </div>
+    </nav>
+    <main>
+      <header>
+        <h1>Application Log</h1>
+        <label>Login date <input type="date" id="day"></label>
+        <button id="today">Today</button>
+      </header>
+      <p id="summary" role="status"></p>
+      <table>
+        <thead><tr><th>User</th><th>Employee ID</th><th>Login</th><th>Logout</th><th>Status</th><th>Activity</th></tr></thead>
+        <tbody id="sessions"></tbody>
+      </table>
+      <p>All times are in Malaysia time (UTC+8). Open sessions can include closed browser tabs until the inactivity timeout.</p>
+      <dialog aria-labelledby="person">
+        <header><h2 id="person"></h2><form method="dialog"><button>Close</button></form></header>
+        <p id="message" role="status"></p>
+        <table>
+          <thead><tr><th>Time</th><th>Page</th><th>Action</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table>
+      </dialog>
+    </main>
+  </div>
+  <script type="dashboard-module" src="js/application-log.js"></script>
+  <script type="module" src="js/dashboard-bootstrap.js"></script>
+</body>
+</html>
