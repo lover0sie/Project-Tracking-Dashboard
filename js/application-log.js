@@ -38,6 +38,7 @@ function showEvents(session) {
 function load() {
   unsubscribe?.();
   clearInterval(refresh);
+  byId("counts").hidden = true;
   byId("sessions").replaceChildren();
   const start = Date.parse(day.value + "T00:00:00+08:00");
   if (!Number.isFinite(start)) {
@@ -51,27 +52,42 @@ function load() {
   unsubscribe = onSnapshot(sessions, snapshot => {
     clearInterval(refresh);
     const people = new Set(snapshot.docs.map(doc => doc.data().employeeId));
-    byId("summary").textContent = "Unique employees logged in · " + people.size + "     |     Sign-ins · " + snapshot.size;
+    byId("summary").textContent = "";
+    byId("uniqueCount").textContent = people.size;
     byId("sessions").replaceChildren();
     const updateStatus = [];
     snapshot.forEach(session => {
       const data = session.data({ serverTimestamps: "estimate" });
       const tr = row("sessions", [data.name || "—", data.employeeId, time(data.loginAt.toMillis()), "", ""]);
       const expiry = data.lastSeen.toMillis() + data.idleMinutes * 60000;
-      updateStatus.push(() => {
-        const expired = Date.now() >= expiry;
+      updateStatus.push(now => {
+        const expired = now >= expiry;
         tr.cells[3].textContent = data.logoutAt ? time(data.logoutAt.toMillis()) : expired ? time(expiry) : "—";
         tr.cells[4].textContent = data.logoutAt ? "Signed out" : expired ? "Idle timeout" : "Open";
+        return !data.logoutAt && !expired;
       });
       const button = document.createElement("button");
+      button.className = "btnCompact secondary";
       button.textContent = "View activity";
       button.onclick = () => showEvents(session);
       tr.insertCell().append(button);
     });
-    const render = () => updateStatus.forEach(update => update());
+    const render = () => {
+      const now = Date.now();
+      let active = 0;
+      for (const update of updateStatus) if (update(now)) active++;
+      const counter = byId("activeCount");
+      if (counter.textContent !== String(active)) counter.textContent = active;
+    };
     render();
+    byId("counts").hidden = false;
     refresh = setInterval(render, 10000);
-  }, () => byId("summary").textContent = "Unable to load sessions. Check your access and connection.");
+  }, () => {
+    clearInterval(refresh);
+    byId("counts").hidden = true;
+    byId("sessions").replaceChildren();
+    byId("summary").textContent = "Unable to load sessions. Check your access and connection.";
+  });
 }
 
 function today() {

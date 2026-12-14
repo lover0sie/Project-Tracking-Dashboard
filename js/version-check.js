@@ -1,6 +1,6 @@
 /* App versioning checking */
 
-const APP_VERSION = "2026-12-14-01"; /* Kept in sync with version.json. */
+const APP_VERSION = "2026-12-14-02"; /* Kept in sync with version.json. */
 let versionTimer = null;
 const VERSION_REFRESHED_KEY = "projectDashboardRefreshedVersion";
 

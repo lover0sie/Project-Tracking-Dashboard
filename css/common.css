@@ -284,6 +284,11 @@ button{
   transition: transform .05s ease, background .12s ease, border-color .12s ease;
 }
 button:active{ transform: translateY(1px); }
+button.btnCompact {
+  padding: 7px 10px;
+  font-size: var(--fontSm);
+  line-height: 1.2;
+}
 
 #btn-export{ background:var(--accent); color:#fff; font-size:var(--fontSm) }
 #btn-export:hover{ background:var(--accentHover); }
@@ -291,6 +296,7 @@ button:active{ transform: translateY(1px); }
 
 /* Shared appearance for refresh actions across all dashboard pages. */
 body button:is(
+  .btnRefresh,
   #btn-refresh,
   #cycleRefreshBtn,
   #btnRefreshOnHoldCleanup,
@@ -312,6 +318,7 @@ body button:is(
 }
 
 body button:is(
+  .btnRefresh,
   #btn-refresh,
   #cycleRefreshBtn,
   #btnRefreshOnHoldCleanup,
@@ -336,14 +343,13 @@ a.btn{
   cursor:pointer;
   font-size:var(--fontXs)
 }
-a.btn.secondary{
+a.btn.secondary, button.btnCompact.secondary{
   background:#fff;
   color:#111827;
   border-color:var(--border);
-  font-size:var(--fontXs)
   
 }
-a.btn.secondary:hover{
+a.btn.secondary:hover, button.btnCompact.secondary:hover{
   border-color:#cbd5e1;
   background:#fbfbfb;
 }
